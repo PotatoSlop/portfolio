@@ -13,7 +13,7 @@ caseStudy: true
 draft: true
 summary: A redesign of the hiring simulation Khoury co-op students play in class, where they review resumes, interview, and make an offer as the employer.
 role: UI / UX design
-timeline: Placeholder
+timeline: Sep – Dec 2026
 team: Oasis Accelerator @ Northeastern
 links:
   - label: View repo
@@ -26,12 +26,16 @@ glance:
   - label: Approach
     text: Refactor the entire flow of the site from scratch - map every role's path through the activity first, then redesign the landing page and both dashboards around it.
   - label: Outcome
-    text: Currently building out the entire front-end design from scratch; A full design system, component set, and primary UI page Lo-fis have been designed and are being dev-readied.
+    text: A token-based design system and component set, rebuilt in code screen by screen. In a load test, the rebuilt app ran a 30-student class with no stuck students, even through an API crash.
 ---
 
 {/*
   Figures: the user's FigJam site map / user flows and Figma exports, cropped
-  per screen from the boards. Timeline and Reflection are still placeholders.
+  per screen from the boards. sys-* are exports from the Figma file "Design
+  Systems – Source of Truth"; built-* and before-* are captures of the app
+  (4 Dec 2026, seeded class 9001). The resume review and interview screens were
+  rebuilt after that capture, so they only appear as before-* and as lo-fis.
+  Reflection is still to write.
 */}
 
 ## Context
@@ -57,6 +61,17 @@ The existing build worked, but every role landed on sparse pages with little gui
 />
 
 A unreleased dev build had similarly restrictive front-end design decisions and the live activity flow was run through with poor experiences reported by all users during tests.
+
+<Row
+  cols={2}
+  items={[
+    { src: '/Assets/design/uiux/nuhire/before-res-review.webp', alt: 'Old resume review with a 28-second timer, accept, skip and reject buttons, and a resume', chip: 'Resume review', caption: 'Resume review, before the rebuild: a countdown, three buttons and a PDF.' },
+    { src: '/Assets/design/uiux/nuhire/before-waiting-teammates.webp', alt: 'Old Waiting for Teammates modal with a Review Complete dialog stacked on it', chip: 'Waiting', caption: 'Waiting for teammates, before: a modal over a modal.' },
+    { src: '/Assets/design/uiux/nuhire/before-group-review.webp', alt: 'Old group resume review: ten candidate cards with vote tallies and checkboxes', chip: 'Shortlist', caption: 'Group shortlist, before. The step was later cut.' },
+    { src: '/Assets/design/uiux/nuhire/before-interview.webp', alt: 'Old interview page: four 1–10 rating rows next to a YouTube embed', chip: 'Interview', caption: 'Interview stage, before the rebuild.' },
+  ]}
+  ratio="16 / 10"
+/>
 
 ## Mapping the activity
 
@@ -136,6 +151,54 @@ Line weights stay consistent within a type level. The one exception is emphasis:
 />
 
 <Figure mat src="/Assets/design/uiux/nuhire/loading.gif" still="/Assets/design/uiux/nuhire/loading-still.png" alt="Animated loading states in red, white and black" caption="Loading states, in each surface colour." />
+
+## From system to app UI
+
+The brand sheet was built for a landing page. The logged-in app is denser, so it got its own foundations: a smaller Lato scale (40px down to 12px), semantic color tokens such as `red/600`, `ink/700` and `line/200` that alias the brand primitives, and two levels of elevation. Screens only ever use the semantic tokens.
+
+<Figure mat src="/Assets/design/uiux/nuhire/sys-foundations.webp" alt="NUHire App UI foundations sheet with brand primitives, semantic color tokens, Lato type scale and two elevation levels" caption="App UI foundations: screens use semantic tokens only." />
+
+The rules came out of design review. Each one started as a comment on the Figma file.
+
+<Cards
+  kickerPrefix="Review"
+  items={[
+    { title: 'Red is for the key action', text: 'Northeastern red is used sparingly, for key actions and buttons. Text stays black or dark gray on white or light gray.' },
+    { title: 'Work in multiples of 4', text: 'A 4px minimum radius, at least 8 by 16px of button padding, and 4, 16 or 32px between an icon and its label.' },
+    { title: 'Icons never stand alone', text: 'An icon sits left of its label at half the label size. Only universal icons, such as close or play, appear by themselves.' },
+    { title: 'Every pairing passes AA', text: 'Text clears 4.5:1 and control borders 3:1. The lightest grays are kept for borders and disabled states, never readable text.' },
+  ]}
+/>
+
+<Row
+  mat
+  items={[
+    { src: '/Assets/design/uiux/nuhire/sys-contrast.webp', alt: 'Contrast table of 21 color pairings: 20 pass WCAG 2.1 AA and one card border is marked decorative', label: false, caption: 'Every text and control pairing, checked against WCAG 2.1 AA.' },
+    { src: '/Assets/design/uiux/nuhire/sys-atoms.webp', alt: 'Component sheet with buttons in default, loading and disabled states, chips, avatars, a class-code field in four states, toggles and menu items', label: false, caption: 'Atoms: loading buttons keep their width, so nothing jumps.' },
+  ]}
+  ratio="2 / 3"
+/>
+
+### Waiting, designed
+
+In a group activity, most of the time is spent waiting for someone else. A review comment asked for one loader. We kept two, and gave each one job: a spinner for tasks, and a full-screen shredder for waiting on people. A full-screen wait always says what you're waiting for, and how many are left.
+
+<Figure mat src="/Assets/design/uiux/nuhire/sys-loading-patterns.webp" alt="Loading and waiting patterns: circular spinner for task-level waits, red shredder screen for full-screen waits, plus four rules" caption="A spinner for tasks, the shredder for people." />
+
+<Figure mat src="/Assets/design/uiux/nuhire/sys-waiting-screen.webp" alt="Red full-screen waiting screen with a resume shredder illustration and You're all set!" caption="The full-screen wait, shown after a vote is cast, a pick is sent, or before results are released." />
+
+Components carry their waiting states too. Each one says what happened and offers one way forward.
+
+<Row
+  mat
+  items={[
+    { src: '/Assets/design/uiux/nuhire/sys-class-card.webp', alt: 'Student class card in three states: no session yet, waiting for professor, session in progress with an Ask to join button', label: false, caption: 'Class card: idle, waiting, live.' },
+    { src: '/Assets/design/uiux/nuhire/sys-resume-card.webp', alt: 'Resume upload card in four states: empty, error, uploaded and uploading', label: false, caption: 'My resume: empty, error, uploaded, uploading.' },
+  ]}
+  ratio="1 / 2"
+/>
+
+<Figure mat src="/Assets/design/uiux/nuhire/sys-step-tile.webp" alt="Three step tiles: done, live with Locks in 07:12 and a progress bar, and locked" caption="Step tiles, the professor's control for each step: done, live with a lock timer, locked." />
 
 ## Design
 
@@ -217,10 +280,72 @@ The professor's home is built around one question: is anything running right now
   ratio="868 / 616"
 />
 
-## Outcome
+## Built
 
-The front end is being rebuilt from scratch. The design system, the component set and the primary pages for both roles are designed and being prepared for development.
+The team rebuilt the app screen by screen against the Figma frames, down to commit messages such as "Lay out the step tiles as the Figma frame does".
 
-## Next Steps
+<Row
+  items={[
+    { src: '/Assets/design/uiux/nuhire/landing-redesign.webp', alt: 'Figma frame of the redesigned NUHire landing page', chip: 'Figma', caption: 'The landing page in Figma.' },
+    { src: '/Assets/design/uiux/nuhire/built-landing.webp', alt: "NUHire landing page as built: Step into the hiring manager's chair, with a three-step how-it-works list and a Student / Instructor sign-in card", chip: 'Built', caption: 'The landing page, as built.' },
+  ]}
+  ratio="16 / 10"
+  fit="contain"
+/>
 
-Run through a user research flow test and continue building out/refining user pages to transform lo-fis into polished pages for dev-ready implementation
+<Row
+  items={[
+    { src: '/Assets/design/uiux/nuhire/before-waiting-teacher.webp', alt: 'Old waiting page: Waiting for Teacher to allow Start in a card over a campus photo', chip: 'Before', caption: 'Waiting for the teacher, before.' },
+    { src: '/Assets/design/uiux/nuhire/built-student-dash-no-group.webp', alt: 'Student dashboard for class 9001, not in a group yet, with a disabled Start button', chip: 'After', caption: 'Waiting to be grouped: the card says so, and the next step is visible but disabled.' },
+  ]}
+  ratio="16 / 10"
+/>
+
+<Row
+  items={[
+    { src: '/Assets/design/uiux/nuhire/built-student-dash.webp', alt: 'Student dashboard, Group 2 hiring for Carbonite, with a Continue: Resume Review button', chip: 'In session', caption: 'In a session: one red button, one next step.' },
+    { src: '/Assets/design/uiux/nuhire/built-student-results.webp', alt: "Results page: the group's pick Ethan Martinez, accepted; the class pick tied; how groups voted as bars", chip: 'Results', caption: 'Results, once the professor releases them.' },
+  ]}
+  ratio="16 / 10"
+/>
+
+The scariest failure in the old app was a group stuck behind a teammate who had stepped out. The live view now shows who a group is waiting on, and the professor can unstick it in one click.
+
+<Figure src="/Assets/design/uiux/nuhire/built-prof-live-stuck.webp" alt="Live view with Group 2 waiting on 1 of 4, Student 08, and an Unstick button" ratio="16 / 10" caption="Needs attention: a group waiting on one teammate, named, with an Unstick button." />
+
+<Row
+  cols={2}
+  items={[
+    { src: '/Assets/design/uiux/nuhire/built-prof-classes.webp', alt: "Professor's Your Classes page with class 9001, Open live view, and groups listed below", chip: 'Classes', caption: 'Your classes: one live session per class.' },
+    { src: '/Assets/design/uiux/nuhire/built-prof-live-start.webp', alt: 'Live view of class 9001: attendance counts, four step tiles, progress by group, needs attention', chip: 'Start', caption: 'The live view before groups start.' },
+    { src: '/Assets/design/uiux/nuhire/built-prof-live-resume.webp', alt: 'Live view during resume review, with every group at step 2 and Unstick links', chip: 'Resume review', caption: 'Mid resume review: 28 of 29 students in, two steps open.' },
+    { src: '/Assets/design/uiux/nuhire/built-prof-live-offers.webp', alt: 'Live view with groups at step 4, Final pick, and disconnected students flagged', chip: 'Offers', caption: 'Offers in: most groups at the final pick.' },
+  ]}
+  ratio="16 / 10"
+/>
+
+Present mode is built for the projector: large type, one question per slide.
+
+<Row
+  cols={3}
+  items={[
+    { src: '/Assets/design/uiux/nuhire/built-present-picks.webp', alt: 'Projector slide: Which candidate did the class pick? with five candidates at 20% each', chip: 'Picks', caption: 'Which candidate the class picked.' },
+    { src: '/Assets/design/uiux/nuhire/built-present-splits.webp', alt: 'Projector slide: Where did the class split? with the four closest resume votes', chip: 'Splits', caption: 'Where the class split, which is where the debrief starts.' },
+    { src: '/Assets/design/uiux/nuhire/built-present-groups.webp', alt: 'Projector slide: Where groups landed, a grid of eight groups and their offers', chip: 'Groups', caption: 'Where each group landed.' },
+  ]}
+  ratio="16 / 10"
+/>
+
+The rebuilt app was load-tested with a seeded 30-student class: 29 simulated students and the professor working through the activity at once, with the 30th student never logging in, on purpose.
+
+<Stats
+  items={[
+    { value: '0', label: 'stuck students after a mid-class API crash, in the final restart runs' },
+    { value: '84ms', label: 'worst API p95 across six plain runs of about 3,200 requests' },
+    { value: '20/20', label: 'text and control pairings passing WCAG AA' },
+  ]}
+/>
+
+## Next steps
+
+Pilot with one CS1210 section of about 30 students in spring 2027. Then, a user research pass on the rebuilt resume review and interview screens, and the employer-panel debrief, the one step still unbuilt.
