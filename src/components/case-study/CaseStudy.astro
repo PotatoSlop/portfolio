@@ -49,6 +49,9 @@ export interface NextStudy {
   cover?: string;
   kicker?: string;
   cta?: string;
+  /** Spoken after the title in BOTH next-study links (e.g. "Case study in
+      progress"), so the sidebar link and the card always announce the same thing. */
+  status?: string;
 }
 
 interface Props {
@@ -64,8 +67,6 @@ interface Props {
   toc?: TocItem[];
   next?: NextStudy;
   all: { href: string; label: string };
-  /** Dev-only marker for an unpublished study (frontmatter `draft: true`). */
-  draft?: boolean;
 }
 
 const {
@@ -81,7 +82,6 @@ const {
   toc = [],
   next,
   all,
-  draft = false,
 } = Astro.props;
 
 // A single section doesn't need a contents rail.
@@ -209,7 +209,8 @@ const titleChars = longestWord(title);
               </div>
               {next && (
                 <a class="cs-toc__next" href={next.href}>
-                  Next study<strong>{next.title} →</strong>
+                  Next study<strong>{next.title} <span aria-hidden="true">→</span></strong>
+                  {next.status && <span class="sr-only">, {next.status}</span>}
                 </a>
               )}
             </aside>
@@ -238,7 +239,7 @@ const titleChars = longestWord(title);
               </span>
               {next.meta && <span class="cs-next__m">{next.meta}</span>}
               <span class="cs-next__go">
-                {next.cta ?? 'Read case study'} <i>→</i>
+                {next.cta ?? 'Read case study'} <i aria-hidden="true">→</i>
               </span>
             </div>
             <div class="cs-next__media">{next.cover && <img src={next.cover} alt="" loading="lazy" decoding="async" />}</div>
@@ -246,33 +247,12 @@ const titleChars = longestWord(title);
         )
       }
       <div class="cs-next__row">
-        <a href={all.href}>← {all.label}</a>
-        <a href="#top" data-cs-top>Back to top ↑</a>
+        <a href={all.href}><span aria-hidden="true">←</span> {all.label}</a>
+        <a href="#top" data-cs-top>Back to top <span aria-hidden="true">↑</span></a>
       </div>
     </nav>
   </div>
-
-  {draft && <p class="cs-draft" role="status">Draft · only built in dev</p>}
 </main>
-
-<style>
-  /* Dev-only draft marker — never ships (drafts aren't built in production). */
-  .cs-draft {
-    position: fixed;
-    left: 16px;
-    bottom: 16px;
-    z-index: 70;
-    margin: 0;
-    padding: 8px 12px;
-    border-radius: 999px;
-    background: #111317;
-    color: #f5a045;
-    font: 600 11px/1 system-ui, sans-serif;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    pointer-events: none;
-  }
-</style>
 
 <script>
   import { onPageReady } from '../../lib/motion/lifecycle';

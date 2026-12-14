@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { resolveCardAction, cardNavigates, coverStyle } from '../../lib/design-links';
+import { resolveCardAction, cardNavigates, coverStyle, disabledLinkAttrs, DISABLED_LABEL, WIP_LABEL } from '../../lib/design-links';
 import { DESIGN_WIP, STUB_COUNTS, stubList } from '../../lib/design-stub';
 
 interface Props {
@@ -9,11 +9,18 @@ interface Props {
 }
 const { items, dir = -1 } = Astro.props;
 
-// One corner badge per card. A gated UI/UX card (no case study yet) reads as
-// 'soon'; that takes precedence, then the 'stub' placeholder marker — flagging
-// the unfinished/gated state is the point of the badge.
-const badgeFor = (it: CollectionEntry<'design'>, gated: boolean) =>
-  gated ? 'soon' : it.data.tags?.includes('stub') ? 'stub' : null;
+// One corner badge per card: the study state first (disabled, then wip), then
+// the 'stub' placeholder marker. The badge is visible text inside the link, so
+// it's also part of the card's accessible name.
+type Badge = { kind: 'disabled' | 'wip' | 'stub'; text: string } | null;
+const badgeFor = (it: CollectionEntry<'design'>, kind: string): Badge =>
+  kind === 'disabled'
+    ? { kind: 'disabled', text: DISABLED_LABEL }
+    : kind === 'wip'
+      ? { kind: 'wip', text: WIP_LABEL }
+      : it.data.tags?.includes('stub')
+        ? { kind: 'stub', text: 'stub' }
+        : null;
 ---
 
 <div class="row-viewport crop-tb">
@@ -31,18 +38,18 @@ const badgeFor = (it: CollectionEntry<'design'>, gated: boolean) =>
         : items.map((it) => {
         const action = resolveCardAction(it);
         const nav = cardNavigates(action);
-        const inert = action.kind === 'gated' || action.kind === 'dead';
-        const badge = badgeFor(it, action.kind === 'gated');
+        const disabled = action.kind === 'disabled';
+        const badge = badgeFor(it, action.kind);
         return (
           <a
-            class:list={['d-card', { 'is-gated': action.kind === 'gated', 'is-inert': inert }]}
+            class:list={['d-card', { 'is-disabled': disabled }]}
             href={nav ? action.href : undefined}
             data-card-action={action.kind}
             data-glb={action.kind === 'model' ? action.glb : undefined}
             role={action.kind === 'model' ? 'button' : undefined}
             tabindex={action.kind === 'model' ? 0 : undefined}
             aria-haspopup={action.kind === 'model' ? 'dialog' : undefined}
-            aria-disabled={inert ? 'true' : undefined}
+            {...(disabled ? disabledLinkAttrs : {})}
             draggable={false}
           >
             <div class="d-media">
@@ -51,8 +58,8 @@ const badgeFor = (it: CollectionEntry<'design'>, gated: boolean) =>
               )}
             </div>
             {badge && (
-              <span class="d-tag" data-stub={badge === 'stub' ? 'true' : 'false'} data-soon={badge === 'soon' ? 'true' : 'false'}>
-                {badge === 'soon' ? 'case study soon' : badge}
+              <span class="d-tag" data-kind={badge.kind}>
+                {badge.text}
               </span>
             )}
             <div class="d-label">
@@ -157,13 +164,14 @@ const badgeFor = (it: CollectionEntry<'design'>, gated: boolean) =>
   }
   /* Stub marker — amber fill so an unfinished/placeholder card reads distinctly
      from the neutral ink tag. */
-  .d-tag[data-stub='true'] {
+  .d-tag[data-kind='stub'] {
     background: var(--dp-accent);
     color: var(--dp-ink);
   }
-  /* "case study soon" — keeps the neutral ink pill (distinct from the amber stub),
-     but wider text, so let it size to content. */
-  .d-tag[data-soon='true'] {
+  /* Study-state badges ("Unavailable", "Case study in progress") keep the neutral
+     ink pill (distinct from the amber stub) in sentence case, sized to content. */
+  .d-tag[data-kind='disabled'],
+  .d-tag[data-kind='wip'] {
     text-transform: none;
     letter-spacing: 0.02em;
   }
@@ -190,24 +198,21 @@ const badgeFor = (it: CollectionEntry<'design'>, gated: boolean) =>
     color: var(--dp-muted);
   }
 
-  /* Gated UI/UX (no case study written yet): still show the thumbnail so the work
+  /* Disabled (src/lib/design-links.ts): still show the thumbnail so the work
      reads, but dim it and drop the hover lift so the card doesn't invite a click
-     into an empty destination — the "case study soon" badge carries the message.
-     `is-inert` (dead placeholder links) just neutralises the cursor. */
-  .d-card.is-gated {
+     into a destination that doesn't exist. The "Unavailable" badge carries the
+     message. Same treatment as the disabled grid tile and featured CTA. */
+  .d-card.is-disabled {
     cursor: not-allowed;
   }
-  .d-card.is-inert:not(.is-gated) {
-    cursor: default;
-  }
-  .d-card.is-gated .d-media {
+  .d-card.is-disabled .d-media {
     filter: saturate(0.72) brightness(0.82);
   }
-  .d-card.is-gated:hover {
+  .d-card.is-disabled:hover {
     transform: none;
     box-shadow: none;
   }
-  .d-card.is-gated:hover .d-media {
+  .d-card.is-disabled:hover .d-media {
     transform: none;
   }
 

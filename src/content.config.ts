@@ -124,20 +124,28 @@ const design = defineCollection({
       // modal instead of following `href`. Absent → the card is a non-navigating
       // stub (see the 'stub' tag / badge).
       glb: z.string().optional(),
-      // Flip to true once a case study has been WRITTEN (the entry's .mdx body).
-      // true routes the card to /design/<id> (any category; a 3D piece with a
-      // `glb` keeps opening its viewer). For UI/UX, false (the default) keeps the
-      // card WIP-gated: a "case study in progress" state that does NOT navigate.
+      // How these flags combine is decided in ONE place, studyState() in
+      // src/lib/design-links.ts; every card, the route and the "next study" ring
+      // read it, and it is the same in every build (dev renders what ships).
+      //
+      // A case study has been WRITTEN (the entry's .mdx body): the card links to
+      // the full page at /design/<id>, which joins the "next study" ring (a 3D
+      // piece with a `glb` keeps opening its viewer). A UI/UX piece without one
+      // is disabled (see `disabled`).
       caseStudy: z.boolean().default(false),
-      // Unfinished study: the /design/<id> page and the card link exist ONLY in
-      // `astro dev` (a "Draft" pill marks the page). Production builds skip the
-      // page and keep the card gated, so a half-written study can't ship.
+      // Internal process tracking only: marks a study as still being worked on.
+      // It changes nothing on the site; the study renders and links as usual.
       draft: z.boolean().default(false),
-      // Work-in-progress lock: /design/<id> renders the shared "case study in
-      // progress" stub (hero only, no cover / glance / body) in EVERY build,
-      // and the card links to that stub. The .mdx body is kept but never
-      // rendered. Remove the flag to publish. Takes precedence over `draft`.
+      // Under construction: /design/<id> renders the shared "case study in
+      // progress" stub (hero only, no cover / glance / body), the card links to
+      // that stub, and it stays in the "next study" ring. The .mdx body is kept
+      // but never rendered. Remove the flag to publish.
       wip: z.boolean().default(false),
+      // Disabled: no page, out of the "next study" ring, and the card is the
+      // uniform disabled card on every surface (focusable, announced as
+      // unavailable, never navigates). Wins over `wip` and `caseStudy`. To
+      // preview a disabled study while writing it, remove the flag locally.
+      disabled: z.boolean().default(false),
       // Template layout: 'ux' (text-led, sticky contents) or 'visual' (image-led,
       // art on mats). Defaults by category: uiux → ux, 2d/3d → visual.
       caseLayout: z.enum(['ux', 'visual']).optional(),

@@ -10,29 +10,42 @@ reads `--cs-*` tokens, and those map onto each theme's `--theme-*` contract.
 | MDX blocks | `src/components/case-study/blocks/*.astro`, exported as a map from `blocks.ts` |
 | Styles (global, namespaced `.cs`) | `styles/components/case-study.css` |
 | Design route | `src/pages/design/[slug].astro` |
-| Gating (route and cards) | `hasLiveCaseStudy()` / `caseLayoutOf()` in `src/lib/design-links.ts` |
+| Study state (route, ring and cards) | `studyState()` / `hasCasePage()` / `resolveCardAction()` in `src/lib/design-links.ts` |
 
 ## Publishing a design study
 
 1. Rename the entry `src/content/design/<id>.md` to `.mdx` (the collection loads both).
-2. In the frontmatter, set `caseStudy: true` and `draft: true`.
+2. In the frontmatter, set `caseStudy: true`.
 3. Fill in the hero fields: `summary` (the lede), `role`, `timeline`, `team`, `tools`.
    Optional: `facts` (extra meta), `links` (hero buttons), `glance` (the
    Problem / Approach / Outcome cards), `coverCaption`, `eyebrow`, `caseLayout`.
 4. Write the body (see below), and check it with `npm run dev` at `/design/<id>`.
-   A **Draft** pill marks the page.
-5. Remove `draft: true` to ship it. Production builds skip drafts entirely: there is
-   no page, and the card stays gated (UI/UX) or inert (2D).
 
-**Locking a study (`wip: true`).** For a project too early to write up, add
-`wip: true`. The page then renders only the hero (title, summary, meta) and the
-shared "case study in progress" notice (`StubNotice.astro`) in **every** build,
-dev included, and the card links to that stub. The cover, glance cards, links,
-body and gallery are withheld. The study stays in the "next study" ring (its
-card reads "Case study in progress"). The body can stay in the file. Remove the flag to unlock it (`draft`
-then applies as usual).
+Dev renders exactly what ships: no flag depends on the build.
 
-`m8s.mdx` is the UX-layout example, a draft with placeholder copy.
+## Study states
+
+`studyState()` in `src/lib/design-links.ts` turns the flags into one state. The
+route, the "next study" ring and every card (drift rows, master grid, featured
+card) read it, so a card links to `/design/<id>` exactly when that page exists
+and is in the ring.
+
+| State | Set by | Page | Card | In "next study" ring |
+|---|---|---|---|---|
+| published | `caseStudy: true` | full study | links to it | yes |
+| wip | `wip: true` | hero + "case study in progress" notice (`StubNotice.astro`) | links to it, badge "Case study in progress" | yes, its next card reads "Case study in progress" |
+| disabled | `disabled: true`, or a UI/UX piece with no case study | none | disabled link, badge "Unavailable" | no |
+
+- **disabled** wins over `wip` and `caseStudy`, and looks the same on every
+  surface. The card stays focusable and is announced as unavailable
+  (`role="link"`, `aria-disabled="true"`, no `href`). To preview a disabled study
+  while writing it, remove the flag locally and don't commit that change.
+- **wip** withholds the cover, glance cards, links, body and gallery. The body
+  can stay in the file. Remove the flag to publish.
+- **`draft: true`** is internal process tracking only. It changes nothing on the
+  site.
+
+`m8s.mdx` is the UX-layout example (its research details and numbers are still placeholder copy).
 `red-cross-poster.mdx` shows the visual layout, but 2D work is hidden from the
 site (`isOnSite()` in `src/lib/design-links.ts`), so that page is not built at the
 moment. Its body still shows how the visual blocks are written.
