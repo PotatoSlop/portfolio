@@ -45,7 +45,8 @@ export const hasLiveCaseStudy = (entry: CollectionEntry<'design'>): boolean =>
   isOnSite(entry) && entry.data.caseStudy && !entry.data.wip && (!entry.data.draft || import.meta.env.DEV);
 
 /* `wip: true` locks a study behind the shared stub page in every build. Its
-   body is never rendered, and it's left out of the "next study" rotation. */
+   body is never rendered. It still sits in the "next study" ring, so readers
+   can reach it from any other study. */
 export const isWipStudy = (entry: CollectionEntry<'design'>): boolean => isOnSite(entry) && entry.data.wip;
 
 /* Does /design/<id> exist in this build at all (real study or WIP stub)? */

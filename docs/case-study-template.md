@@ -28,8 +28,8 @@ reads `--cs-*` tokens, and those map onto each theme's `--theme-*` contract.
 `wip: true`. The page then renders only the hero (title, summary, meta) and the
 shared "case study in progress" notice (`StubNotice.astro`) in **every** build,
 dev included, and the card links to that stub. The cover, glance cards, links,
-body and gallery are withheld, and the study is left out of the "next study"
-rotation. The body can stay in the file. Remove the flag to unlock it (`draft`
+body and gallery are withheld. The study stays in the "next study" ring (its
+card reads "Case study in progress"). The body can stay in the file. Remove the flag to unlock it (`draft`
 then applies as usual).
 
 `m8s.mdx` is the UX-layout example, a draft with placeholder copy.
