@@ -18,7 +18,7 @@
   The strip reveal fires on scroll-into-view (src/lib/motion/design-reveal.ts).
 */
 import type { CollectionEntry } from 'astro:content';
-import { resolveCardAction, primaryTagLabel, type CardAction } from '../../lib/design-links';
+import { resolveCardAction, primaryTagLabel, DISABLED_LABEL, WIP_LABEL, type CardAction } from '../../lib/design-links';
 import { DESIGN_WIP } from '../../lib/design-stub';
 import { imageMeta } from '../../lib/image-meta';
 
@@ -30,16 +30,19 @@ const { featured, recent } = Astro.props;
 
 const metaLine = (e: CollectionEntry<'design'>) => [primaryTagLabel(e), e.data.tools?.[0], e.data.year].filter(Boolean).join(' · ');
 
-// The CTA mirrors the card actions (src/lib/design-links.ts): a gated UI/UX
-// pick can't be read yet, so its CTA is inert; a wired 3D pick opens the viewer.
+// The CTA mirrors the card actions (src/lib/design-links.ts): a disabled pick
+// gets the uniform disabled link, a wip pick links to its stub, and a wired 3D
+// pick opens the viewer.
 const ctaLabel = (a: CardAction) => {
   switch (a.kind) {
     case 'model':
       return 'Open 3D viewer';
     case 'case':
       return 'Read case study';
-    case 'gated':
-      return 'Case study in progress';
+    case 'wip':
+      return WIP_LABEL;
+    case 'disabled':
+      return DISABLED_LABEL;
     default:
       return 'View project';
   }
@@ -69,10 +72,10 @@ const item = async (e: CollectionEntry<'design'>, tag: string): Promise<Mode> =>
     title: e.data.title,
     meta: metaLine(e),
     summary: e.data.summary ?? '',
-    // Only 'case'/'link' navigate; 'model' opens the viewer via data attrs; the
-    // rest are inert (no destination yet).
+    // 'case'/'wip'/'link' navigate; 'model' opens the viewer via data attrs;
+    // 'disabled' renders the uniform disabled link.
     kind: action.kind,
-    href: action.kind === 'case' || action.kind === 'link' ? action.href : '',
+    href: action.kind === 'case' || action.kind === 'wip' || action.kind === 'link' ? action.href : '',
     glb: action.kind === 'model' ? action.glb : '',
     cta: ctaLabel(action),
     cover,
@@ -98,10 +101,12 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const actionAttrs = (m: Mode) =>
   m.kind === 'model' ? `href="#" data-card-action="model" data-glb="${esc(m.glb)}" role="button"` : m.href ? `href="${esc(m.href)}"` : '';
 const buildInner = (m: Mode, next?: string) => {
-  const live = m.kind !== 'gated' && m.kind !== 'dead';
-  const cta = live
-    ? `<a class="fs-cta" ${actionAttrs(m)}>${esc(m.cta)}</a>`
-    : `<span class="fs-cta is-disabled" aria-disabled="true">${esc(m.cta)}</span>`;
+  // Disabled: a disabled link (no href, aria-disabled, still focusable), the
+  // same pattern as the disabled gallery cards.
+  const cta =
+    m.kind !== 'disabled'
+      ? `<a class="fs-cta" ${actionAttrs(m)}>${esc(m.cta)}</a>`
+      : `<a class="fs-cta is-disabled" role="link" aria-disabled="true" tabindex="0">${esc(m.cta)}</a>`;
   const img = m.cover ? `<img src="${esc(m.cover)}" alt="" width="${m.w}" height="${m.h}" decoding="async">` : '';
   const hit = next
     ? `<button type="button" class="fs-next" data-fc-next aria-label="Next pick: ${esc(next)}"><span>Next →</span></button>`
@@ -323,10 +328,24 @@ const first = modes[0];
   :global(.fs-cta:focus-visible)::before {
     transform: none;
   }
+  /* Disabled CTA: dimmed, no fill on hover, but still focusable, so it keeps a
+     visible focus ring (the fill is the enabled CTA's focus cue). */
   :global(.fs-cta.is-disabled) {
     opacity: 0.55;
-    cursor: default;
-    pointer-events: none;
+    cursor: not-allowed;
+  }
+  :global(.fs-cta.is-disabled:hover),
+  :global(.fs-cta.is-disabled:focus-visible) {
+    color: var(--dp-paper);
+    border-color: var(--dp-ink);
+  }
+  :global(.fs-cta.is-disabled:hover)::before,
+  :global(.fs-cta.is-disabled:focus-visible)::before {
+    transform: translateY(100%);
+  }
+  :global(.fs-cta.is-disabled:focus-visible) {
+    outline: 2px dashed var(--dp-accent);
+    outline-offset: 3px;
   }
 
   /* Media: the image's own shape at the split's height (width = height × ratio),
@@ -454,10 +473,10 @@ const first = modes[0];
   const actionAttrs = (m: Mode) =>
     m.kind === 'model' ? `href="#" data-card-action="model" data-glb="${esc(m.glb)}" role="button"` : m.href ? `href="${esc(m.href)}"` : '';
   const buildInner = (m: Mode, next?: string) => {
-    const live = m.kind !== 'gated' && m.kind !== 'dead';
-    const cta = live
-      ? `<a class="fs-cta" ${actionAttrs(m)}>${esc(m.cta)}</a>`
-      : `<span class="fs-cta is-disabled" aria-disabled="true">${esc(m.cta)}</span>`;
+    const cta =
+      m.kind !== 'disabled'
+        ? `<a class="fs-cta" ${actionAttrs(m)}>${esc(m.cta)}</a>`
+        : `<a class="fs-cta is-disabled" role="link" aria-disabled="true" tabindex="0">${esc(m.cta)}</a>`;
     const img = m.cover ? `<img src="${esc(m.cover)}" alt="" width="${m.w}" height="${m.h}" decoding="async">` : '';
     const hit = next
       ? `<button type="button" class="fs-next" data-fc-next aria-label="Next pick: ${esc(next)}"><span>Next →</span></button>`

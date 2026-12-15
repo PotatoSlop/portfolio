@@ -2,15 +2,16 @@
 /*
   Design case study — /design/<id>.
 
-  A design entry gets a page once it sets `caseStudy: true` (src/content.config.ts).
-  `draft: true` builds the page ONLY under `astro dev`, so a study can be laid out
-  and iterated on locally without shipping. hasLiveCaseStudy() gates both this
-  route and the gallery cards (src/lib/design-links.ts), so no card ever links to
-  a page that wasn't built.
+  Which entries get a page is decided by studyState() in src/lib/design-links.ts,
+  the same function the gallery cards use, so a card never links to a page that
+  wasn't built and every built page is in the "next study" ring. It doesn't
+  depend on the build: dev renders exactly what ships.
 
-  `wip: true` locks a study instead: the page is built in every build, but it
-  renders only the hero plus the shared StubNotice. Its cover, glance, links,
-  body and gallery are withheld until the flag is removed.
+    published (`caseStudy: true`) — the full study.
+    wip (`wip: true`)              — only the hero plus the shared StubNotice;
+                                     cover, glance, links, body and gallery are
+                                     withheld until the flag is removed.
+    disabled (`disabled: true`)    — no page at all.
 
   The page itself is the shared, theme-agnostic CaseStudy template
   (src/components/case-study/CaseStudy.astro). This route only maps the design
@@ -23,34 +24,28 @@ import Base from '../../layouts/Base.astro';
 import CaseStudy from '../../components/case-study/CaseStudy.astro';
 import { caseStudyBlocks } from '../../components/case-study/blocks';
 import StubNotice from '../../components/case-study/StubNotice.astro';
-import { hasLiveCaseStudy, isWipStudy, caseLayoutOf } from '../../lib/design-links';
+import { hasCasePage, caseLayoutOf, studyState, WIP_LABEL } from '../../lib/design-links';
 
 export const getStaticPaths = (async () => {
-  const all = (await getCollection('design')).sort((a, b) => a.data.order - b.data.order);
-  const studies = all.filter(hasLiveCaseStudy);
-  // `wip: true` studies get a page too, but it's the shared stub, and they
-  // never appear in the "next study" rotation.
-  const stubs = all.filter(isWipStudy);
+  // Every page this build makes, real studies and `wip: true` stubs alike, in
+  // gallery order. They form ONE ring: each page's "next study" is the one after
+  // it, wrapping around, so following the card from any page reaches every
+  // other page. (Stubs used to point into the ring without being in it, so a
+  // reader inside it could never reach them.) A lone page has no next card.
+  const ring = (await getCollection('design')).filter(hasCasePage).sort((a, b) => a.data.order - b.data.order);
 
-  return [
-    ...studies.map((entry, i) => ({
-      params: { slug: entry.id },
-      props: {
-        entry,
-        // The "next study" card wraps around; a lone study has none.
-        next: studies.length > 1 ? studies[(i + 1) % studies.length] : undefined,
-      },
-    })),
-    ...stubs.map((entry) => ({
-      params: { slug: entry.id },
-      props: { entry, next: studies[0] },
-    })),
-  ];
+  return ring.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      next: ring.length > 1 ? ring[(i + 1) % ring.length] : undefined,
+    },
+  }));
 }) satisfies GetStaticPaths;
 
 const { entry, next } = Astro.props as { entry: CollectionEntry<'design'>; next?: CollectionEntry<'design'> };
 const d = entry.data;
-const wip = d.wip;
+const wip = studyState(entry) === 'wip';
 const layout = wip ? 'ux' : caseLayoutOf(entry);
 // A WIP study's body is never rendered, so nothing unfinished reaches the page.
 const { Content, headings } = wip ? { Content: null, headings: [] } : await render(entry);
@@ -83,12 +78,14 @@ const cover = d.cover && !wip ?{ src: d.cover, alt: `${d.title}, cover`, caption
 
 const allWork = { href: '/design#s-grid', label: 'All design work' };
 
+// A locked (`wip`) next study leads to its stub, so its card says so.
 const nextStudy = next && {
   href: `/design/${next.id}`,
   title: next.data.title,
   meta: [CATEGORY[next.data.category], next.data.tools[0], next.data.year].filter(Boolean).join(' · '),
   cover: next.data.cover,
-  cta: caseLayoutOf(next) === 'ux' ? 'Read case study' : 'View study',
+  cta: studyState(next) === 'wip' ? WIP_LABEL : caseLayoutOf(next) === 'ux' ? 'Read case study' : 'View study',
+  status: studyState(next) === 'wip' ? WIP_LABEL : undefined,
 };
 ---
 
@@ -106,7 +103,6 @@ const nextStudy = next && {
     toc={toc}
     next={nextStudy}
     all={allWork}
-    draft={d.draft && !wip}
   >
     {wip ? <StubNotice title={d.title} all={allWork} /> : Content && <Content components={caseStudyBlocks} />}
 

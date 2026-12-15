@@ -246,6 +246,11 @@ function mountAnimated(root: ParentNode): () => void {
       originals.forEach((n) => {
         const clone = n.cloneNode(true) as HTMLElement;
         clone.classList.add('is-clone');
+        // Clones are visual filler for the loop: still clickable, but hidden
+        // from screen readers and the tab order so each card is met once.
+        clone.setAttribute('aria-hidden', 'true');
+        clone.tabIndex = -1;
+        clone.querySelectorAll<HTMLElement>('a, button, [tabindex]').forEach((el) => (el.tabIndex = -1));
         track.appendChild(clone);
       });
 

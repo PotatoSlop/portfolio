@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import type { Photo } from '../../lib/photos';
-import { resolveCardAction, cardNavigates, coverStyle, primaryTagLabel } from '../../lib/design-links';
+import { resolveCardAction, cardNavigates, coverStyle, primaryTagLabel, disabledLinkAttrs, DISABLED_LABEL, WIP_LABEL } from '../../lib/design-links';
 import { DESIGN_WIP, STUB_COUNTS, STUB_TAGS, stubList } from '../../lib/design-stub';
 import '../../../styles/components/photo-caption.css';
 
@@ -97,10 +97,12 @@ for (let i = 0, f = 0, m = 0, next = every / 2; i < few.length + many.length; i+
       const it = t.entry;
       const action = resolveCardAction(it);
       const nav = cardNavigates(action);
-      const inert = action.kind === 'gated' || action.kind === 'dead';
+      const disabled = action.kind === 'disabled';
+      // Same study-state wording as the drift-row badge (src/lib/design-links.ts).
+      const status = disabled ? DISABLED_LABEL : action.kind === 'wip' ? WIP_LABEL : null;
       return (
         <a
-          class:list={['g-tile', { 'is-gated': action.kind === 'gated', 'is-inert': inert }]}
+          class:list={['g-tile', { 'is-disabled': disabled }]}
           href={nav ? action.href : undefined}
           data-tags={it.data.category}
           data-card-action={action.kind}
@@ -108,13 +110,14 @@ for (let i = 0, f = 0, m = 0, next = every / 2; i < few.length + many.length; i+
           role={action.kind === 'model' ? 'button' : undefined}
           tabindex={action.kind === 'model' ? 0 : undefined}
           aria-haspopup={action.kind === 'model' ? 'dialog' : undefined}
-          aria-disabled={inert ? 'true' : undefined}
+          {...(disabled ? disabledLinkAttrs : {})}
         >
           <div class="g-media">
             {it.data.cover && <img src={it.data.cover} alt="" loading="lazy" decoding="async" style={coverStyle(it.data)} />}
           </div>
           {/* One category chip per tile, mirroring the filter chips. */}
           <span class="g-tag">{primaryTagLabel(it)}</span>
+          {status && <span class="g-status">{status}</span>}
           <span class="g-label">{it.data.title}</span>
         </a>
       );
@@ -276,13 +279,28 @@ for (let i = 0, f = 0, m = 0, next = every / 2; i < few.length + many.length; i+
     border: 1px solid rgba(233, 226, 210, 0.14);
   }
 
-  /* Gated UI/UX tile (no case study yet): dim it and neutralise hover so it reads
-     as not-yet-ready without dead-ending. `is-inert` just resets the cursor. */
-  .g-tile.is-gated {
-    cursor: not-allowed;
+  /* Study-state pill ("Unavailable", "Case study in progress"), top-left so it
+     never collides with the category chip. Ink pill, like the drift-row badge. */
+  .g-status {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #e9e2d2;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(8, 14, 26, 0.72);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    border: 1px solid rgba(233, 226, 210, 0.14);
   }
-  .g-tile.is-inert:not(.is-gated) {
-    cursor: default;
+  /* Disabled tile (src/lib/design-links.ts): dim it and neutralise hover. Same
+     treatment as the disabled drift-row card and featured CTA. */
+  .g-tile.is-disabled {
+    cursor: not-allowed;
   }
   /* Whole-page WIP stub: blank placeholder tile (see src/lib/design-stub.ts). */
   .g-tile.is-stub {
@@ -303,14 +321,14 @@ for (let i = 0, f = 0, m = 0, next = every / 2; i < few.length + many.length; i+
     text-transform: uppercase;
     color: rgba(233, 226, 210, 0.62);
   }
-  .g-tile.is-gated .g-media {
+  .g-tile.is-disabled .g-media {
     filter: saturate(0.72) brightness(0.8);
   }
-  .g-tile.is-gated:hover {
+  .g-tile.is-disabled:hover {
     transform: none;
     box-shadow: none;
   }
-  .g-tile.is-gated:hover .g-media {
+  .g-tile.is-disabled:hover .g-media {
     transform: none;
   }
 
